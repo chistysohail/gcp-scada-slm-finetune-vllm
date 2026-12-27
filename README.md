@@ -107,6 +107,18 @@ SCADA / PLC / RTU Telemetry Alarm
 +-----------------------------------------------------------------------------------+
 ```
 
+### End-to-End Input & Execution Flow (Benchmark Replay vs. Live Plant Gateway)
+
+Every alarm follows the exact same three-stage pipeline whether replaying synthetic alarm storms in Colab (`gcp_scada_vllm_benchmark.ipynb`) or receiving live plant events over HTTP (`src/gateway_app.py`):
+
+1. Stage 1 — Alarm Input Ingestion (`scada_test.jsonl` or Live `POST /triage`):
+   * Benchmark Replay: make_sample() in gcp_scada_slm_finetune.ipynb generates 600 training alarms (`scada_train.jsonl`) and 50 held-out test alarms (`scada_test.jsonl`) across 6 industrial fault classes (`vfd_overcurrent`, modbus_timeout, valve_pressure, bearing_vibration, plc_watchdog, `tank_level_drift`), e.g. "[REFINERY-NORTH-03/U6] PLC-1 CPU: OB1 scan cycle overrun 436ms (watchdog limit 250ms); I/O rack fault LED blinking."
+   * Live Production: A PLC, SCADA historian, or Ignition/Node-RED webhook sends the raw alarm string to POST /triage in src/gateway_app.py.
+2. Stage 2 — Concurrent Inference & Schema Enforcement (`vLLM` + `ScadaTriage`):
+   * During the alarm-storm benchmark (`c=16`), run_vllm_bench() uses ThreadPoolExecutor(max_workers=16) to fire all 50 held-out alarms concurrently at the OpenAI-compatible vLLM endpoint (`model="scada-v2"`), with Pydantic's ScadaTriage json_schema guaranteeing 100% valid JSON structure.
+3. Stage 3 — Deterministic Safety Post-Check (`apply_safety_guardrail` in `src/guardrail.py`):
+   * Each JSON prediction (`pred`) and original raw alarm string (`log`) pass through apply_safety_guardrail(log, pred) in 0 ms. Hard numeric interlocks (`>= 58.0 bar`, >= 125% FLA, >= 300ms PLC scan, >= 9.0 mm/s RMS) override any borderline floating-point misses (catching all 4 edge cases in the 50-alarm benchmark to deliver 100.0% exact policy accuracy).
+
 ---
 
 ## Key Engineering Lessons Learned
