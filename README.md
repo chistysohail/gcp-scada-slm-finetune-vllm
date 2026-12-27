@@ -65,6 +65,48 @@ SCADA / PLC / RTU Telemetry Alarm
   Validated SCADA Incident JSON (100% Policy)
 ~~~
 
+### Detailed Subsystem Breakdown (Training, Serving, Safety & GCP Ops)
+
+```text
++-----------------------------------------------------------------------------------+
+| A. OFFLINE TRAINING, QUANTIZATION & ARTIFACT PIPELINE (Google Colab Pro T4/L4)    |
+|  - Synthetic SCADA Dataset (600 train / 50 held-out across 6 OT fault classes)    |
+|  - PyTorch + Unsloth 4-bit QLoRA (bitsandbytes nf4, r=16, lora_alpha=16)          |
+|  - PyTorch Compiler & VRAM Audit (torch.compile region check, gradient offload)   |
+|  - Outputs saved to Google Drive: scada_qwen3_4b_lora_v2 (~130 MB) + JSON reports |
++-----------------------------------------------------------------------------------+
+                                         |
+                                         v  (LoRA adapter loaded at startup)
++-----------------------------------------------------------------------------------+
+| B. ONLINE RUNTIME REQUEST PATH (On-Site L4 Edge GPU or Private GCP VPC)            |
+|                                                                                   |
+|  [SCADA / PLC / RTU Telemetry] ---> [FastAPI Gateway (src/gateway_app.py)]        |
+|                                        |-- Pydantic ScadaTriage JSON Schema       |
+|                                        |-- OpenTelemetry Traces & Metrics         |
+|                                        v                                          |
+|                                     [vLLM 0.36.0 Multi-LoRA Server (NVIDIA L4)]   |
+|                                        |-- Base: Qwen/Qwen3-4B-Instruct-2507      |
+|                                        |-- Adapter: scada-v2 (bfloat16, c=16)     |
+|                                        |-- Continuous Batching (4.43 req/s)       |
+|                                        v                                          |
+|                                     [Deterministic Safety Guardrail]              |
+|                                        |-- src/guardrail.py (0 ms regex/math)     |
+|                                        |-- Hard OT cliffs: >=58.0 bar, >=125% FLA, |
+|                                        |   >=300ms PLC scan, >=9.0 mm/s RMS       |
+|                                        v                                          |
+|                                     [Validated SCADA Incident JSON (100% Policy)] |
++-----------------------------------------------------------------------------------+
+                                         ^
+                                         |  (Provisioned & verified via)
++-----------------------------------------------------------------------------------+
+| C. INFRASTRUCTURE, FINOPS & AUTOMATION PLANE                                      |
+|  - Docker Images: docker/Dockerfile.vllm & docker/Dockerfile.gateway              |
+|  - Terraform IaC (terraform/*.tf): Cloud Run L4 GPU (scale-to-zero, $0 idle)      |
+|    and GKE L4 Node Pool ($44.52 - $65.84 per 1M alarms vs $325+ frontier API)     |
+|  - Verification & CI: pytest unit suite (tests/test_guardrail.py) + 50-alarm eval |
++-----------------------------------------------------------------------------------+
+```
+
 ---
 
 ## Key Engineering Lessons Learned
