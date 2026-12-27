@@ -36,33 +36,33 @@ Industrial OT/SCADA alarm triage requires deterministic fault taxonomy, strict s
 
 ~~~text
 SCADA / PLC / RTU Telemetry Alarm
-              |
-              v
-+----------------------------------------------------------+
-|  FastAPI Triage Gateway (src/gateway_app.py)             |
-|  - OpenTelemetry metrics (latency, overrides, subsystem) |
-|  - Strict Pydantic JSON Schema enforcement               |
-+---------------------------+------------------------------+
-                            | OpenAI /v1/chat/completions (model="scada-v2")
-                            v
-+----------------------------------------------------------+
-|  vLLM Multi-LoRA Server on Cloud Run L4 GPU (24 GB)      |
-|  - Base: Qwen/Qwen3-4B-Instruct-2507 (bfloat16)          |
-|  - Adapter: scada_qwen3_4b_lora_v2 (~130 MB, r=16)       |
-|  - Continuous batching (c=16 -> 4.43 req/s, 332 tok/s)   |
-|  - Scale-to-zero (min_instance_count=0 -> $0/hr idle)    |
-+---------------------------+------------------------------+
-                            | Structured JSON Triage Draft
-                            v
-+----------------------------------------------------------+
-|  Deterministic Safety Guardrail (src/guardrail.py)       |
-|  - Enforces hard OT trip interlocks (>=58.0 bar,         |
-|    >=125% FLA, >=300ms PLC scan, >=9.0 mm/s RMS)         |
-|  - Corrects BPE decimal / bf16 batch-jitter flips (0 ms) |
-+---------------------------+------------------------------+
-                            |
-                            v
-         Validated SCADA Incident JSON (100% Policy)
+        |
+        v
++--------------------------------------------------------+
+| FastAPI Triage Gateway (src/gateway_app.py)            |
+| - OpenTelemetry metrics (latency, overrides, subsystem)|
+| - Strict Pydantic JSON Schema enforcement              |
++--------------------------------------------------------+
+        | OpenAI /v1/chat/completions (model="scada-v2")
+        v
++--------------------------------------------------------+
+| Self-Hosted vLLM Multi-LoRA (On-Site L4 or Private VPC)|
+| - Base: Qwen/Qwen3-4B-Instruct-2507 (bfloat16)         |
+| - Adapter: scada_qwen3_4b_lora_v2 (~130 MB, r=16)      |
+| - Targets: On-Prem Edge GPU | GKE L4 | Cloud Run L4    |
+| - Continuous batching (c=16 -> 4.43 req/s, 332 tok/s)  |
++--------------------------------------------------------+
+        | Structured JSON Triage Draft
+        v
++--------------------------------------------------------+
+| Deterministic Safety Guardrail (src/guardrail.py)      |
+| - Enforces hard OT trip interlocks (>=58.0 bar,        |
+|   >=125% FLA, >=300ms PLC scan, >=9.0 mm/s RMS)        |
+| - Corrects BPE decimal / bf16 batch-jitter flips (0 ms)|
++--------------------------------------------------------+
+        |
+        v
+  Validated SCADA Incident JSON (100% Policy)
 ~~~
 
 ---
