@@ -1,3 +1,5 @@
+<img width="1671" height="941" alt="gcp proj999" src="https://github.com/user-attachments/assets/68dcd457-ecec-41af-b038-4e3905882417" />
+
 # gcp-scada-slm-finetune-vllm
 
 **End-to-End Fine-Tuned 4B Industrial SCADA Triage SLM (`Qwen3-4B` QLoRA) + vLLM Multi-LoRA Serving + Deterministic Safety Guardrail + Scale-to-Zero Cloud Run L4 Terraform**
