@@ -1,0 +1,102 @@
+{
+  "project": "gcp-scada-slm-finetune-vllm",
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "adapter": "scada_qwen3_4b_lora_v2 (r=16, alpha=16, packing=False, train_on_responses_only)",
+  "phase1_qlora_t4_pytorch": {
+    "n_eval_quick": 15,
+    "baseline_untrained": {
+      "valid_json_pct": 100.0,
+      "severity_acc_pct": 40.0,
+      "fault_code_acc_pct": 0.0,
+      "shutdown_acc_pct": 66.7,
+      "avg_latency_sec": 4.26
+    },
+    "v1_packed_60_steps": {
+      "train_runtime_sec": 127.4,
+      "valid_json_pct": 100.0,
+      "severity_acc_pct": 40.0,
+      "fault_code_acc_pct": 60.0,
+      "shutdown_acc_pct": 66.7,
+      "avg_latency_sec": 2.94
+    },
+    "v2_unpacked_150_steps": {
+      "train_runtime_sec": 318.1,
+      "final_loss": 0.0077,
+      "valid_json_pct": 100.0,
+      "severity_acc_pct": 93.3,
+      "fault_code_acc_pct": 93.3,
+      "shutdown_acc_pct": 93.3,
+      "avg_latency_sec": 2.75
+    },
+    "v2_full_50_alarm_audit": {
+      "n": 50,
+      "valid_json_pct": 100.0,
+      "exact_policy_acc_pct": 94.0,
+      "avg_latency_sec": 2.70,
+      "p95_latency_sec": 2.93,
+      "misses": 3,
+      "miss_root_cause": "All 3 errors occurred within 1.1 bar of the 58.0 bar PRV floating-point trip boundary (56.9, 58.7, 58.2 bar)."
+    }
+  },
+  "phase2_vllm_multilora_l4": {
+    "vllm_version": "0.36.0",
+    "gpu": "NVIDIA L4 (24 GB VRAM, bfloat16)",
+    "n": 50,
+    "base_qwen3_4b_c16": {
+      "valid_json_pct": 100.0,
+      "exact_policy_acc_pct": 4.0,
+      "p50_latency_sec": 4.46,
+      "p95_latency_sec": 5.74,
+      "wall_time_sec": 16.73,
+      "alarms_per_sec": 2.99,
+      "out_tokens_per_sec": 383.4
+    },
+    "scada_v2_c1": {
+      "valid_json_pct": 100.0,
+      "exact_policy_acc_pct": 94.0,
+      "p50_latency_sec": 2.73,
+      "p95_latency_sec": 2.94,
+      "wall_time_sec": 135.04,
+      "alarms_per_sec": 0.37,
+      "out_tokens_per_sec": 27.8
+    },
+    "scada_v2_c16": {
+      "valid_json_pct": 100.0,
+      "exact_policy_acc_pct": 92.0,
+      "p50_latency_sec": 2.98,
+      "p95_latency_sec": 3.27,
+      "wall_time_sec": 11.31,
+      "alarms_per_sec": 4.42,
+      "out_tokens_per_sec": 331.6
+    },
+    "scada_v2_guardrail_c16": {
+      "valid_json_pct": 100.0,
+      "exact_policy_acc_pct": 100.0,
+      "guardrail_overrides": 4,
+      "p50_latency_sec": 2.99,
+      "p95_latency_sec": 3.26,
+      "wall_time_sec": 11.28,
+      "alarms_per_sec": 4.43,
+      "out_tokens_per_sec": 332.3,
+      "avg_in_tokens": 108.8,
+      "avg_out_tokens": 75.0
+    }
+  },
+  "phase2_gemini_live_and_finops": {
+    "gemini_3_5_flash_lite_live_15": {
+      "n": 15,
+      "valid_json_pct": 100.0,
+      "exact_policy_acc_pct": 73.3,
+      "p50_latency_sec": 3.243,
+      "p95_latency_sec": 4.262,
+      "avg_in_tokens": 297.3,
+      "avg_out_tokens": 127.2
+    },
+    "measured_cost_per_1m_alarms_usd": {
+      "self_hosted_vllm_gke_l4": 44.52,
+      "self_hosted_vllm_cloud_run_l4": 65.84,
+      "gemini_3_5_flash_lite_measured": 407.19,
+      "gemini_helium_policy_prompt": 1250.70
+    }
+  }
+}
