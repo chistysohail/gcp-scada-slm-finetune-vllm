@@ -2,6 +2,16 @@
 
 **End-to-End Fine-Tuned 4B Industrial SCADA Triage SLM (`Qwen3-4B` QLoRA) + vLLM Multi-LoRA Serving + Deterministic Safety Guardrail + Scale-to-Zero Cloud Run L4 Terraform**
 
+## Plain-English Overview
+
+Industrial factories generate thousands of sensor and PLC alarms. Sending every alert to a giant cloud AI is expensive, slow during plant-wide alarm storms, and forces sensitive operational telemetry outside your factory perimeter. This project solves that with three simple building blocks:
+
+* **Outside Consultant vs. On-Site Specialist (Fine-Tuned `Qwen3-4B`):** Calling a giant cloud AI for every factory alarm is like calling an expensive outside consultant and reading them the entire safety manual every time a warning light blinks. Training a compact local specialist (`Qwen3-4B` via QLoRA) bakes the plant's rules directly into the model—keeping data on-site and cutting costs **6x–9x** (`$407 -> $65` on Cloud Run / `$44` on GKE per 1M alarms).
+* **Short-Order Cook (`vLLM` Continuous Batching):** Handling **16 alarms at once** on a single NVIDIA L4 GPU instead of one-by-one delivers a **12x speedup** during alarm storms (`135s -> 11.3s` for 50 alarms).
+* **Mechanical Safety Fuse (Deterministic Sandwich):** Wrapping the AI in an instant, zero-latency math check on hard physical limits (like the `58.0 bar` pressure relief valve cliff) guarantees **100% safety accuracy** with zero missed shutdowns.
+
+---
+
 ## Executive Summary
 
 Industrial OT/SCADA alarm triage requires deterministic fault taxonomy, strict safety interlock accuracy, high batch throughput during alarm storms, and zero external data egress. This project fine-tunes a 4B Small Language Model ([`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)) via **Unsloth QLoRA**, serves it alongside the base model on a single **NVIDIA L4 GPU** using **vLLM Multi-LoRA (`--enable-lora`)** with guided JSON decoding, wraps it in a **Deterministic Sandwich** safety guardrail, and benchmarks accuracy, concurrency, and unit economics head-to-head against a managed frontier API (**Gemini 3.5 Flash-Lite**).
